@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rise of Nationalism in Europe — Puzzle Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --parchment: #f2e8c9;
+    --ink: #1a1008;
+    --sepia: #7a5c2e;
+    --gold: #c8922a;
+    --deep-red: #7a1a1a;
+    --faded: #9e8660;
+    --correct: #2d6a2d;
+    --wrong: #8b1a1a;
+    --bg: #0e0a04;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Crimson Pro', serif;
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+    background-image: 
+      radial-gradient(ellipse at 20% 20%, #1a0e00 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, #0a0500 0%, transparent 60%);
+  }
+
+  .page-title {
+    font-family: 'Cinzel Decorative', cursive;
+    color: var(--gold);
+    font-size: clamp(1rem, 3vw, 1.6rem);
+    text-align: center;
+    margin: 10px 0 4px;
+    text-shadow: 0 0 30px rgba(200,146,42,0.4);
+    letter-spacing: 2px;
+  }
+
+  .subtitle {
+    font-family: 'IM Fell English SC', serif;
+    color: var(--faded);
+    font-size: 0.85rem;
+    text-align: center;
+    margin-bottom: 16px;
+    letter-spacing: 3px;
+  }
+
+  .score-bar {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .score-box {
+    background: rgba(242,232,201,0.08);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.85rem;
+    padding: 5px 16px;
+    letter-spacing: 2px;
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .tab {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.78rem;
+    padding: 6px 14px;
+    border: 1px solid var(--sepia);
+    background: transparent;
+    color: var(--faded);
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .tab.active, .tab:hover {
+    background: var(--gold);
+    color: var(--ink);
+    border-color: var(--gold);
+  }
+
+  .card {
+    background: var(--parchment);
+    max-width: 720px;
+    width: 100%;
+    padding: 28px 32px;
+    position: relative;
+    border: 2px solid var(--sepia);
+    box-shadow: 0 0 60px rgba(200,146,42,0.12), inset 0 0 80px rgba(122,92,46,0.08);
+    background-image: url("data:image/svg+xml,%3Csvg width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(122,92,46,0.3);
+    pointer-events: none;
+  }
+
+  .question-num {
+    font-family: 'IM Fell English SC', serif;
+    color: var(--sepia);
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  .question-text {
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: var(--ink);
+    margin-bottom: 22px;
+    font-style: italic;
+  }
+
+  /* MCQ */
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .option-btn {
+    background: rgba(122,92,46,0.06);
+    border: 1px solid var(--sepia);
+    padding: 10px 16px;
+    text-align: left;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1rem;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: rgba(200,146,42,0.15);
+    border-color: var(--gold);
+  }
+
+  .option-btn.correct { background: rgba(45,106,45,0.15); border-color: var(--correct); color: #1a3d1a; }
+  .option-btn.wrong   { background: rgba(139,26,26,0.15); border-color: var(--wrong);   color: #4a0f0f; }
+
+  .option-letter {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.8rem;
+    width: 22px;
+    height: 22px;
+    border: 1px solid currentColor;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Fill in the blank */
+  .blank-wrap { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .blank-input {
+    border: none;
+    border-bottom: 2px solid var(--sepia);
+    background: transparent;
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.1rem;
+    color: var(--ink);
+    width: 220px;
+    padding: 4px 2px;
+    outline: none;
+  }
+
+  .blank-input:focus { border-color: var(--gold); }
+  .blank-input.correct { border-color: var(--correct); color: var(--correct); }
+  .blank-input.wrong   { border-color: var(--wrong);   color: var(--wrong); }
+
+  /* Match the columns */
+  .match-container { display: flex; gap: 16px; }
+  .match-col { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .match-col-title { font-family: 'IM Fell English SC', serif; font-size: 0.75rem; color: var(--sepia); letter-spacing: 2px; margin-bottom: 4px; }
+
+  .match-item {
+    border: 1px solid var(--sepia);
+    padding: 8px 12px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(122,92,46,0.04);
+    min-height: 38px;
+    display: flex; align-items: center;
+  }
+
+  .match-item.selected   { background: rgba(200,146,42,0.2); border-color: var(--gold); }
+  .match-item.matched    { background: rgba(45,106,45,0.15); border-color: var(--correct); }
+  .match-item.wrong-match{ background: rgba(139,26,26,0.15); border-color: var(--wrong); }
+  .match-item.disabled   { cursor: default; }
+
+  /* Timeline drag */
+  .timeline-list { display: flex; flex-direction: column; gap: 8px; }
+
+  .tl-item {
+    border: 1px solid var(--sepia);
+    padding: 10px 14px;
+    background: rgba(122,92,46,0.05);
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    user-select: none;
+    transition: all 0.2s;
+  }
+
+  .tl-item:active { cursor: grabbing; }
+  .tl-item.drag-over { border-color: var(--gold); background: rgba(200,146,42,0.1); }
+  .tl-item.correct-pos { border-color: var(--correct); background: rgba(45,106,45,0.1); }
+  .tl-item.wrong-pos   { border-color: var(--wrong);   background: rgba(139,26,26,0.1); }
+
+  .tl-handle { color: var(--faded); font-size: 1.1rem; }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 16px;
+    padding: 10px 14px;
+    border-left: 3px solid var(--gold);
+    font-size: 0.95rem;
+    font-style: italic;
+    color: var(--sepia);
+    background: rgba(200,146,42,0.06);
+    display: none;
+  }
+
+  .feedback.show { display: block; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+
+  .btn {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 0.82rem;
+    letter-spacing: 2px;
+    padding: 8px 22px;
+    border: 1px solid var(--gold);
+    background: transparent;
+    color: var(--gold);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { background: var(--gold); color: var(--ink); }
+  .btn.primary { background: var(--gold); color: var(--ink); }
+  .btn.primary:hover { background: #a87520; border-color: #a87520; }
+
+  /* Result screen */
+  .result-screen {
+    text-align: center;
+    padding: 10px 0;
+  }
+
+  .result-score {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 3rem;
+    color: var(--gold);
+    text-shadow: 0 0 20px rgba(200,146,42,0.5);
+    margin: 10px 0;
+  }
+
+  .result-title {
+    font-family: 'IM Fell English SC', serif;
+    font-size: 1.1rem;
+    color: var(--sepia);
+    letter-spacing: 3px;
+    margin-bottom: 16px;
+  }
+
+  .result-msg {
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--sepia);
+    margin-bottom: 20px;
+    line-height: 1.6;
+  }
+
+  .progress-bar-wrap {
+    width: 100%;
+    height: 4px;
+    background: rgba(122,92,46,0.2);
+    margin-bottom: 24px;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--gold);
+    transition: width 0.4s;
+  }
+
+  .hidden { display: none; }
+
+  @media (max-width: 500px) {
+    .card { padding: 18px 16px; }
+    .match-container { flex-direction: column; }
+    .blank-input { width: 160px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-title">The Rise of Nationalism in Europe</div>
+<div class="subtitle">NCERT Class X · History · Chapter I</div>
+
+<div class="score-bar">
+  <div class="score-box" id="scoreDisplay">Score: 0</div>
+  <div class="score-box" id="qProgress">Question 1 of 20</div>
+</div>
+
+<div class="mode-tabs">
+  <button class="tab active" onclick="switchMode('mcq')">MCQ Quiz</button>
+  <button class="tab" onclick="switchMode('fill')">Fill in Blanks</button>
+  <button class="tab" onclick="switchMode('match')">Match Columns</button>
+  <button class="tab" onclick="switchMode('timeline')">Timeline Sort</button>
+</div>
+
+<div class="card" id="mainCard">
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:5%"></div></div>
+  <div id="gameArea"></div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const mcqData = [
+  { q: "Who painted 'Germania' — the allegory that came to represent the German nation?", opts: ["Caspar Friedrich", "Philipp Veit", "Eugène Delacroix", "Franz Liszt"], ans: 1, exp: "Philipp Veit painted Germania in 1848, depicting her as a strong female figure representing the spirit of united Germany." },
+  { q: "The term 'nationalism' is closely associated with which French Revolution ideal?", opts: ["Monarchy", "Popular sovereignty", "Feudalism", "Mercantilism"], ans: 1, exp: "The French Revolution popularised the idea that sovereignty rests with the people (la nation), not a monarch." },
+  { q: "What was the 'Zollverein' established in Prussia in 1834?", opts: ["A military alliance", "A customs union", "A revolutionary club", "A newspaper network"], ans: 1, exp: "The Zollverein was a customs union that abolished tariff barriers, helping unify the German economic space." },
+  { q: "Which treaty/congress redrew Europe's map after Napoleon's defeat in 1815?", opts: ["Treaty of Paris", "Treaty of Westphalia", "Congress of Vienna", "Treaty of Versailles"], ans: 2, exp: "The Congress of Vienna (1815) was hosted by Austrian Chancellor Metternich to restore conservative order in Europe." },
+  { q: "Giuseppe Mazzini founded which secret society to promote Italian unification?", opts: ["Carbonari", "Young Italy", "Red Shirts", "Fehmic Court"], ans: 1, exp: "Young Italy (La Giovine Italia) was founded by Mazzini in 1831 to spread the vision of a unified Italian republic." },
+  { q: "Which monarch unified Italy by 1871 as its first king?", opts: ["Giuseppe Garibaldi", "Count Camillo di Cavour", "Victor Emmanuel II", "Pope Pius IX"], ans: 2, exp: "Victor Emmanuel II of Sardinia-Piedmont became the first king of unified Italy, aided by Cavour's diplomacy and Garibaldi's campaigns." },
+  { q: "Who was Chancellor of Prussia who masterminded German unification through 'Blood and Iron'?", opts: ["Kaiser Wilhelm I", "Otto von Bismarck", "Friedrich Engels", "Klemens von Metternich"], ans: 1, exp: "Otto von Bismarck used strategic wars and diplomacy — his 'blood and iron' policy — to unify the German states under Prussian leadership." },
+  { q: "The 1848 revolutions across Europe are often called the 'Spring of Nations'. Which city saw the first major uprising?", opts: ["Paris", "Berlin", "Vienna", "Palermo"], ans: 3, exp: "The 1848 revolutionary wave began in Palermo, Sicily in January, spreading to France and across Europe." },
+  { q: "Which female allegorical figure represented the French nation?", opts: ["Britannia", "Germania", "Marianne", "Hibernia"], ans: 2, exp: "Marianne was the symbol of the French Republic, named after a common French name and depicting Liberty and Reason." },
+  { q: "The Frankfurt Parliament of 1848 was convened to draft a constitution for which nation?", opts: ["Austria", "France", "A unified Germany", "Switzerland"], ans: 2, exp: "The Frankfurt Parliament attempted to create a liberal constitution for a unified German state, but ultimately failed." },
+  { q: "Who led the 'Red Shirts' expedition (Expedition of the Thousand) in 1860 to unify southern Italy?", opts: ["Mazzini", "Cavour", "Garibaldi", "Victor Emmanuel"], ans: 2, exp: "Garibaldi led 1,000 red-shirted volunteers to conquer the Kingdom of the Two Sicilies, handing it to Victor Emmanuel." },
+  { q: "What does NCERT describe as the main goal of 'conservative nationalism' after 1815?", opts: ["Spread of democracy", "Preservation of traditional institutions", "Abolition of monarchy", "Economic liberalism"], ans: 1, exp: "Conservative nationalists sought to preserve monarchy, church, and the social hierarchy against the spread of liberal revolutionary ideas." },
+  { q: "Which war in 1866 between Prussia and Austria helped Bismarck consolidate German unification?", opts: ["Franco-Prussian War", "Austro-Prussian (Seven Weeks) War", "Crimean War", "War of Austrian Succession"], ans: 1, exp: "The Austro-Prussian War (1866) ended Austrian influence over the German states and gave Prussia dominance." },
+  { q: "In the allegorical imagery of nationalism, a broken chain typically symbolises:", opts: ["Military defeat", "The end of feudalism", "Freedom from oppression", "Loss of territory"], ans: 2, exp: "A broken chain in nationalist art symbolised freedom from oppression, tyranny, and slavery." },
+  { q: "Which Greek war of independence (1821–1829) inspired romantics across Europe?", opts: ["Greek War of Independence", "French Revolution", "Italian Risorgimento", "Polish Uprising"], ans: 0, exp: "The Greek War of Independence stirred tremendous sympathy in Western Europe and is seen as the first successful nationalist uprising." },
+  { q: "Napoleon's Civil Code (1804) did NOT include which of the following?", opts: ["Equality before the law", "Right to property", "Freedom of religion", "Universal voting rights for women"], ans: 3, exp: "The Napoleonic Code abolished feudal privileges and guaranteed equality before law, but did NOT grant women voting rights." },
+  { q: "Which language did the Habsburgs suppress to maintain control over Hungary?", opts: ["German", "Magyar (Hungarian)", "Romanian", "Czech"], ans: 1, exp: "The Habsburg rulers suppressed the Magyar language and culture as part of their strategy to maintain imperial control over Hungary." },
+  { q: "The concept of 'nation-state' means:", opts: ["A state ruled by one religion", "A political unit where cultural and political boundaries coincide", "An empire with many nations", "A colony"], ans: 1, exp: "A nation-state is where the boundaries of the state align with those of the nation — one people, one government, one territory." },
+  { q: "Frédéric Sorrieu's 1848 painting depicted peoples of the world marching to:", opts: ["A temple of war", "The shrine of French Republic/Liberty", "The Vatican", "The Congress of Vienna"], ans: 1, exp: "Sorrieu's utopian vision showed peoples of the world in a procession paying homage to the Statue of Liberty, symbolising a world of free nations." },
+  { q: "After the revolutions of 1848, conservatives in Europe primarily relied on which to maintain order?", opts: ["Diplomacy alone", "Military force and bureaucracy", "Democratic elections", "Church authority only"], ans: 1, exp: "Conservatives rebuilt order using trained armies and efficient bureaucracies to suppress revolutions and maintain state authority." }
+];
+
+const fillData = [
+  { q: "The __________ of 1815 restored the Bourbon monarchy in France and tried to undo Napoleon's changes.", ans: "Congress of Vienna", hint: "A major international conference" },
+  { q: "Giuseppe Mazzini believed that God had intended nations to be the natural units of ________.", ans: "mankind", hint: "Think of humanity as a whole" },
+  { q: "The process of German unification was completed in __________, when the German Empire was proclaimed at Versailles.", ans: "1871", hint: "Year of the Franco-Prussian War end" },
+  { q: "Garibaldi's volunteer soldiers were known as the __________.", ans: "Red Shirts", hint: "Named after the colour of their uniform" },
+  { q: "The __________ was a network of secret revolutionary societies that spread Mazzini's Young Italy ideas.", ans: "Carbonari", hint: "Older secret society active before Young Italy" },
+  { q: "The allegorical female figure representing Germany in nationalist art was called __________.", ans: "Germania", hint: "Latin name for Germany" },
+  { q: "Napoleon introduced the __________ Code which abolished feudal privileges and guaranteed equality before law.", ans: "Civil", hint: "Also called the Napoleonic Code" },
+  { q: "The __________ Parliament of 1848 attempted to draft a constitution for a united Germany.", ans: "Frankfurt", hint: "German city where it was held" }
+];
+
+const matchData = [
+  {
+    title: "Match the Leader with the Nation/Role",
+    left:  ["Otto von Bismarck", "Count Cavour", "Giuseppe Mazzini", "Garibaldi", "Metternich"],
+    right: ["Prussian Chancellor, German unification", "Piedmont PM, Italian diplomacy", "Founded Young Italy", "Led the Red Shirts expedition", "Conservative Austrian statesman"],
+    correct: [0, 1, 2, 3, 4]
+  },
+  {
+    title: "Match the Symbol with its Meaning",
+    left:  ["Broken chains", "Olive branch", "Rising sun", "Sword", "Oak leaves"],
+    right: ["Willingness to make peace", "Freedom from oppression", "Beginning of a new era", "Readiness to fight", "German heroism / strength"],
+    correct: [1, 0, 2, 3, 4]
+  }
+];
+
+const timelineData = [
+  { year: 1789, event: "French Revolution begins — ideas of liberty spread across Europe" },
+  { year: 1804, event: "Napoleon introduces the Civil Code across conquered territories" },
+  { year: 1815, event: "Congress of Vienna restores old monarchies; conservative order established" },
+  { year: 1821, event: "Greek War of Independence begins; first successful nationalist uprising" },
+  { year: 1831, event: "Mazzini founds Young Italy secret society" },
+  { year: 1848, event: "'Spring of Nations' — revolutions across Europe; Frankfurt Parliament" },
+  { year: 1859, event: "Austro-Sardinian War; Cavour's diplomacy advances Italian unification" },
+  { year: 1860, event: "Garibaldi and the Red Shirts conquer southern Italy" },
+  { year: 1866, event: "Austro-Prussian War — Prussia dominates German states" },
+  { year: 1871, event: "German Empire proclaimed at Versailles; Italy fully unified" }
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let mode = 'mcq';
+let score = 0;
+let currentQ = 0;
+let answered = false;
+
+// match state
+let matchRound = 0;
+let selectedLeft = null;
+let matchedPairs = [];
+
+// timeline state
+let tlOrder = [];
+let dragSrc = null;
+
+// fill state
+let fillIdx = 0;
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function switchMode(m) {
+  mode = m;
+  score = 0; currentQ = 0; answered = false;
+  matchRound = 0; selectedLeft = null; matchedPairs = [];
+  fillIdx = 0;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  updateScoreBar();
+  render();
+}
+
+function updateScoreBar() {
+  document.getElementById('scoreDisplay').textContent = 'Score: ' + score;
+  if (mode === 'mcq') {
+    document.getElementById('qProgress').textContent = `Question ${Math.min(currentQ+1,mcqData.length)} of ${mcqData.length}`;
+    document.getElementById('progressBar').style.width = ((currentQ / mcqData.length) * 100) + '%';
+  } else if (mode === 'fill') {
+    document.getElementById('qProgress').textContent = `Question ${Math.min(fillIdx+1,fillData.length)} of ${fillData.length}`;
+    document.getElementById('progressBar').style.width = ((fillIdx / fillData.length) * 100) + '%';
+  } else {
+    document.getElementById('qProgress').textContent = mode === 'match' ? `Round ${matchRound+1} of ${matchData.length}` : 'Arrange the events';
+    document.getElementById('progressBar').style.width = mode === 'match' ? ((matchRound/matchData.length)*100)+'%' : '50%';
+  }
+}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render() {
+  updateScoreBar();
+  const area = document.getElementById('gameArea');
+  if (mode === 'mcq')      renderMCQ(area);
+  else if (mode === 'fill') renderFill(area);
+  else if (mode === 'match') renderMatch(area);
+  else if (mode === 'timeline') renderTimeline(area);
+}
+
+// MCQ
+function renderMCQ(area) {
+  if (currentQ >= mcqData.length) { renderResult(area, mcqData.length); return; }
+  const d = mcqData[currentQ];
+  answered = false;
+  area.innerHTML = `
+    <div class="question-num">Question ${currentQ + 1} of ${mcqData.length}</div>
+    <div class="question-text">${d.q}</div>
+    <div class="options">
+      ${d.opts.map((o,i) => `
+        <button class="option-btn" id="opt${i}" onclick="selectMCQ(${i})">
+          <span class="option-letter">${String.fromCharCode(65+i)}</span> ${o}
+        </button>`).join('')}
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="btn-row">
+      <button class="btn primary hidden" id="nextBtn" onclick="nextMCQ()">Next Question →</button>
+    </div>`;
+}
+
+function selectMCQ(i) {
+  if (answered) return;
+  answered = true;
+  const d = mcqData[currentQ];
+  const fb = document.getElementById('feedback');
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  const btns = document.querySelectorAll('.option-btn');
+  if (i === d.ans) {
+    btns[i].classList.add('correct');
+    score++;
+    fb.textContent = '✓ Correct! ' + d.exp;
+    fb.style.borderLeftColor = 'var(--correct)';
+  } else {
+    btns[i].classList.add('wrong');
+    btns[d.ans].classList.add('correct');
+    fb.textContent = '✗ Incorrect. ' + d.exp;
+    fb.style.borderLeftColor = 'var(--wrong)';
+  }
+  fb.classList.add('show');
+  document.getElementById('nextBtn').classList.remove('hidden');
+  updateScoreBar();
+}
+
+function nextMCQ() {
+  currentQ++;
+  render();
+}
+
+// FILL IN THE BLANK
+function renderFill(area) {
+  if (fillIdx >= fillData.length) { renderResult(area, fillData.length); return; }
+  const d = fillData[fillIdx];
+  area.innerHTML = `
+    <div class="question-num">Fill in the Blank — ${fillIdx + 1} of ${fillData.length}</div>
+    <div class="question-text">${d.q}</div>
+    <div class="blank-wrap">
+      <input class="blank-input" id="blankInput" placeholder="Your answer…" />
+      <button class="btn primary" onclick="checkFill()">Check</button>
+    </div>
+    <div style="font-size:0.85rem;color:var(--faded);margin-top:8px;font-style:italic;">Hint: ${d.hint}</div>
+    <div class="feedback" id="feedback"></div>
+    <div class="btn-row">
+      <button class="btn primary hidden" id="nextBtn" onclick="nextFill()">Next →</button>
+    </div>`;
+  document.getElementById('blankInput').addEventListener('keydown', e => { if(e.key==='Enter') checkFill(); });
+}
+
+function checkFill() {
+  const inp = document.getElementById('blankInput');
+  if (!inp || inp.disabled) return;
+  const d = fillData[fillIdx];
+  const val = inp.value.trim().toLowerCase();
+  const correct = d.ans.toLowerCase();
+  inp.disabled = true;
+  const fb = document.getElementById('feedback');
+  if (val === correct || val === correct.replace(/[^a-z0-9 ]/g,'')) {
+    inp.classList.add('correct');
+    score++;
+    fb.textContent = '✓ Correct! — ' + d.ans;
+    fb.style.borderLeftColor = 'var(--correct)';
+  } else {
+    inp.classList.add('wrong');
+    fb.textContent = `✗ The answer is: "${d.ans}"`;
+    fb.style.borderLeftColor = 'var(--wrong)';
+  }
+  fb.classList.add('show');
+  document.getElementById('nextBtn').classList.remove('hidden');
+  updateScoreBar();
+}
+
+function nextFill() { fillIdx++; render(); }
+
+// MATCH THE COLUMNS
+function renderMatch(area) {
+  if (matchRound >= matchData.length) { renderResult(area, matchData.length * matchData[0].left.length); return; }
+  const d = matchData[matchRound];
+  selectedLeft = null;
+  matchedPairs = [];
+
+  // shuffle right side display
+  const shuffledRight = [...d.right].sort(() => Math.random() - 0.5);
+  window._matchShuffled = shuffledRight;
+
+  area.innerHTML = `
+    <div class="question-num">Match the Columns — Round ${matchRound+1} of ${matchData.length}</div>
+    <div class="question-text">${d.title}</div>
+    <div class="match-container">
+      <div class="match-col">
+        <div class="match-col-title">Column A</div>
+        ${d.left.map((l,i) => `<div class="match-item" id="left_${i}" onclick="selectLeft(${i})">${l}</div>`).join('')}
+      </div>
+      <div class="match-col">
+        <div class="match-col-title">Column B</div>
+        ${shuffledRight.map((r,i) => `<div class="match-item" id="right_${i}" onclick="selectRight(${i})">${r}</div>`).join('')}
+      </div>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="btn-row">
+      <button class="btn primary hidden" id="nextBtn" onclick="nextMatch()">Next Round →</button>
+    </div>`;
+}
+
+function selectLeft(i) {
+  if (document.getElementById('left_'+i).classList.contains('matched')) return;
+  document.querySelectorAll('.match-item[id^="left_"]').forEach(el => el.classList.remove('selected'));
+  selectedLeft = i;
+  document.getElementById('left_'+i).classList.add('selected');
+}
+
+function selectRight(j) {
+  if (selectedLeft === null) return;
+  if (document.getElementById('right_'+j).classList.contains('matched')) return;
+  const d = matchData[matchRound];
+  const shuffled = window._matchShuffled;
+  const leftItem = d.left[selectedLeft];
+  const rightItem = shuffled[j];
+  const correctRightForLeft = d.right[d.correct[selectedLeft]];
+
+  const leftEl = document.getElementById('left_' + selectedLeft);
+  const rightEl = document.getElementById('right_' + j);
+
+  if (rightItem === correctRightForLeft) {
+    leftEl.classList.remove('selected');
+    leftEl.classList.add('matched', 'disabled');
+    rightEl.classList.add('matched', 'disabled');
+    score++;
+    matchedPairs.push(selectedLeft);
+    updateScoreBar();
+  } else {
+    leftEl.classList.add('wrong-match');
+    rightEl.classList.add('wrong-match');
+    setTimeout(() => {
+      leftEl.classList.remove('wrong-match','selected');
+      rightEl.classList.remove('wrong-match');
+    }, 700);
+  }
+  selectedLeft = null;
+
+  if (matchedPairs.length === d.left.length) {
+    const fb = document.getElementById('feedback');
+    fb.textContent = '✓ All matched correctly! Well done.';
+    fb.style.borderLeftColor = 'var(--correct)';
+    fb.classList.add('show');
+    document.getElementById('nextBtn').classList.remove('hidden');
+  }
+}
+
+function nextMatch() { matchRound++; render(); }
+
+// TIMELINE SORT
+function renderTimeline(area) {
+  tlOrder = [...timelineData].sort(() => Math.random() - 0.5);
+  area.innerHTML = `
+    <div class="question-num">Drag to Arrange in Chronological Order</div>
+    <div class="question-text">Arrange these events in the correct historical sequence (oldest first).</div>
+    <div class="timeline-list" id="tlList">
+      ${tlOrder.map((e,i) => `
+        <div class="tl-item" draggable="true" data-idx="${i}" id="tl_${i}"
+          ondragstart="tlDragStart(event,${i})"
+          ondragover="tlDragOver(event)"
+          ondrop="tlDrop(event,${i})"
+          ondragleave="tlDragLeave(event)">
+          <span class="tl-handle">⠿</span>
+          <span>${e.event}</span>
+        </div>`).join('')}
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="btn-row">
+      <button class="btn primary" onclick="checkTimeline()">Check Order</button>
+      <button class="btn" onclick="render()">Reset</button>
+    </div>`;
+}
+
+function tlDragStart(e, i) {
+  dragSrc = i;
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function tlDragOver(e) {
+  e.preventDefault();
+  e.currentTarget.classList.add('drag-over');
+}
+
+function tlDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+
+function tlDrop(e, i) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (dragSrc === i) return;
+  const tmp = tlOrder[dragSrc];
+  tlOrder[dragSrc] = tlOrder[i];
+  tlOrder[i] = tmp;
+  // re-render list only
+  const list = document.getElementById('tlList');
+  list.innerHTML = tlOrder.map((ev,idx) => `
+    <div class="tl-item" draggable="true" data-idx="${idx}" id="tl_${idx}"
+      ondragstart="tlDragStart(event,${idx})"
+      ondragover="tlDragOver(event)"
+      ondrop="tlDrop(event,${idx})"
+      ondragleave="tlDragLeave(event)">
+      <span class="tl-handle">⠿</span>
+      <span>${ev.event}</span>
+    </div>`).join('');
+}
+
+function checkTimeline() {
+  let correct = 0;
+  const items = document.querySelectorAll('.tl-item');
+  tlOrder.forEach((ev, i) => {
+    const isCorrect = ev.year === timelineData[i].year;
+    if (isCorrect) { correct++; items[i].classList.add('correct-pos'); }
+    else items[i].classList.add('wrong-pos');
+  });
+  score = correct;
+  updateScoreBar();
+  const fb = document.getElementById('feedback');
+  if (correct === timelineData.length) {
+    fb.textContent = '✓ Perfect order! You have mastered the timeline of European Nationalism.';
+    fb.style.borderLeftColor = 'var(--correct)';
+  } else {
+    const correctOrder = timelineData.map(e => e.year + ' — ' + e.event).join(' → ');
+    fb.textContent = `${correct}/${timelineData.length} correct. Correct order: ${timelineData.map(e=>e.year).join(', ')}`;
+    fb.style.borderLeftColor = 'var(--wrong)';
+  }
+  fb.classList.add('show');
+}
+
+// RESULT SCREEN
+function renderResult(area, total) {
+  const pct = Math.round((score / total) * 100);
+  let msg, title;
+  if (pct >= 90) { title = "Grand Historian"; msg = "Magnificent! You command the full narrative of European Nationalism."; }
+  else if (pct >= 70) { title = "Astute Scholar"; msg = "Well done! A few more revisions and you'll be a true historian."; }
+  else if (pct >= 50) { title = "Diligent Learner"; msg = "A fair attempt. Revisit the chapter and try again!"; }
+  else { title = "Budding Student"; msg = "Don't be discouraged. Every great historian starts somewhere. Read the chapter again!"; }
+
+  area.innerHTML = `
+    <div class="result-screen">
+      <div style="font-family:'IM Fell English SC',serif;color:var(--faded);letter-spacing:3px;font-size:0.8rem;">YOUR RANK</div>
+      <div class="result-score">${score} / ${total}</div>
+      <div class="result-title">${title}</div>
+      <div class="result-msg">${msg}</div>
+      <div class="btn-row" style="justify-content:center">
+        <button class="btn primary" onclick="restartMode()">Play Again</button>
+        <button class="btn" onclick="switchModeFromResult('mcq')">Try MCQ</button>
+        <button class="btn" onclick="switchModeFromResult('fill')">Try Fill Blanks</button>
+      </div>
+    </div>`;
+  document.getElementById('progressBar').style.width = '100%';
+}
+
+function restartMode() {
+  score = 0; currentQ = 0; answered = false;
+  matchRound = 0; selectedLeft = null; matchedPairs = [];
+  fillIdx = 0;
+  updateScoreBar();
+  render();
+}
+
+function switchModeFromResult(m) {
+  mode = m;
+  document.querySelectorAll('.tab').forEach(t => {
+    t.classList.toggle('active', t.textContent.toLowerCase().includes(m === 'mcq' ? 'mcq' : m === 'fill' ? 'fill' : m));
+  });
+  restartMode();
+}
+
+// ─── BOOT ─────────────────────────────────────────────────────────────────────
+render();
+</script>
+</body>
+</html>
